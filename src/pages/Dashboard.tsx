@@ -63,6 +63,14 @@ const Dashboard: React.FC = () => {
         }),
       });
 
+      // Check if the response is actually JSON
+      const contentType = response.headers.get("content-type");
+      if (!contentType || !contentType.includes("application/json")) {
+        const text = await response.text();
+        console.error("Non-JSON response received:", text.substring(0, 200));
+        throw new Error("The server returned a page instead of a response. Check your Netlify functions deployment.");
+      }
+
       const data = await response.json();
 
       if (response.ok) {
@@ -73,18 +81,16 @@ const Dashboard: React.FC = () => {
         setIsDialogOpen(false);
       } else {
         const serverError = data.fullError?.errorMessage || data.error || "Payment failed to initiate";
-        const details = data.fullError?.errorCode ? `Error Code: ${data.fullError.errorCode}` : "";
-        
         toast.error("Payment Failed", {
           id: toastId,
-          description: `${serverError} ${details}`,
+          description: serverError,
         });
       }
     } catch (error: any) {
-      console.error("Network or Parsing Error:", error);
-      toast.error("Network Error", {
+      console.error("Payment Initiation Error:", error);
+      toast.error("Connection Error", {
         id: toastId,
-        description: "Could not connect to the payment server. Ensure it is running.",
+        description: error.message || "Could not connect to the payment server.",
       });
     } finally {
       setIsProcessing(false);
