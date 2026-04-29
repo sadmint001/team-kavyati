@@ -134,6 +134,7 @@ router.post("/callback", async (req, res) => {
   }
 });
 
-app.use("/.netlify/functions/api", router);
+// Handle multiple possible base paths (Netlify rewrites vs direct access)
+app.use(["/.netlify/functions/api", "/api", "/"], router);
 
 export const handler = serverless(app);
